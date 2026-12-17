@@ -12,6 +12,10 @@ names = ["Admin", "Ivanov", "Petrenko", "Akhmetov", "Serikova",
 
 values = {"read": 4, "write": 2, "grant": 1}
 
+revoke_right = "write"
+
+free_grant = False
+
 
 def has_right(code, right):
     if right == "read":
@@ -88,12 +92,34 @@ def do_grant(table, user, obj_count):
         print("wrong right or user")
         return
     my_code = table[user][obj]
-    if has_right(my_code, "grant") and has_right(my_code, right):
+    if free_grant or (has_right(my_code, "grant") and has_right(my_code, right)):
         if not has_right(table[other][obj], right):
             table[other][obj] += values[right]
         print("operation done")
+        show_table(table, obj_count)
     else:
         print("operation denied, you have no permission")
+
+
+def do_revoke(table, user, obj_count):
+    obj = get_object(obj_count)
+    if obj == -1:
+        return
+    right = get_input("which right do you want to remove? (read/write/grant) ").lower()
+    other = get_input("from which user? ")
+    if right not in values or other not in table:
+        print("wrong right or user")
+        return
+    if other == "Admin" and user != "Admin":
+        print("operation denied, only admin can remove admin rights")
+        return
+    if not has_right(table[user][obj], revoke_right):
+        print("operation denied, you have no permission")
+        return
+    if has_right(table[other][obj], right):
+        table[other][obj] -= values[right]
+    print("operation done")
+    show_table(table, obj_count)
 
 
 def work(table, user, obj_count):
@@ -116,8 +142,12 @@ def work(table, user, obj_count):
                 print("operation denied, you have no permission")
         elif cmd == "grant":
             do_grant(table, user, obj_count)
+        elif cmd == "revoke":
+            do_revoke(table, user, obj_count)
+        elif cmd == "matrix":
+            show_table(table, obj_count)
         else:
-            print("use: read, write, grant or quit")
+            print("use: read, write, grant, revoke, matrix or quit")
 
 
 def main():
